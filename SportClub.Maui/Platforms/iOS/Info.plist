@@ -36,6 +36,24 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>SportClub ühendub kohalikus võrgus oleva serveriga (arvutis töötav API).</string>
+	<!-- iOS 27 nõuab UIScene elutsüklit: ilma selleta rakendus kukub käivitamisel (EXC_BREAKPOINT, NoSceneLifecycleAdoption) -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>__MAUI_DEFAULT_SCENE_CONFIGURATION__</string>
+					<key>UISceneDelegateClassName</key>
+					<string>SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/appicon.appiconset</string>
 </dict>

@@ -8,13 +8,16 @@ namespace SportClub.Maui.Services;
 /// <summary>Error returned by the API as ProblemDetails.</summary>
 public class ApiException : Exception
 {
-    public ApiException(int status, string message, int? position = null) : base(message)
+    public ApiException(int status, string message, int? position = null, string? title = null) : base(message)
     {
         Status = status;
         Position = position;
+        Title = title;
     }
 
     public int Status { get; }
+    /// <summary>ProblemDetails title, nt "Ootejärjekord on suletud". Näidatakse teate pealkirjana.</summary>
+    public string? Title { get; }
     /// <summary>Koht ootejärjekorras (409 vastusest, kui treening oli täis).</summary>
     public int? Position { get; }
 }
@@ -40,6 +43,16 @@ public class ApiClient
 
     public Task<UserDto> RegisterAsync(string name, string email, string password) =>
         SendAsync<UserDto>(HttpMethod.Post, "api/auth/register", new { name, email, password }, auth: false);
+
+    // ----- oma profiil (klient ja treener) -----
+    public Task<UserDto> GetMeAsync() => SendAsync<UserDto>(HttpMethod.Get, "api/auth/me");
+
+    /// <summary>Muudab nime/e-posti. Vastuses uus token.</summary>
+    public Task<LoginResponse> UpdateProfileAsync(string name, string email, string currentPassword) =>
+        SendAsync<LoginResponse>(HttpMethod.Put, "api/auth/me", new { name, email, currentPassword });
+
+    public Task ChangePasswordAsync(string currentPassword, string newPassword) =>
+        SendAsync<object>(HttpMethod.Put, "api/auth/me/password", new { currentPassword, newPassword });
 
     // ----- tunniplaan (külaline) -----
     /// <summary>Treeningud päevade kaupa: from ja to on kaasa arvatud. type = tüübi nimi.</summary>
@@ -144,7 +157,7 @@ public class ApiClient
                           ?? (problem?.Errors is { Count: > 0 } ? string.Join(" ", problem.Errors.Values.SelectMany(v => v)) : null)
                           ?? problem?.Title
                           ?? $"Viga {(int)response.StatusCode}";
-            throw new ApiException((int)response.StatusCode, message, problem?.Position);
+            throw new ApiException((int)response.StatusCode, message, problem?.Position, problem?.Title);
         }
     }
 }

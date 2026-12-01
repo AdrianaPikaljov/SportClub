@@ -55,6 +55,9 @@ public partial class SettingsViewModel : BaseViewModel
     }
 
     [RelayCommand]
+    private Task EditProfileAsync() => Shell.Current.GoToAsync("profile");
+
+    [RelayCommand]
     private async Task LogoutAsync()
     {
         _realtime.Stop();

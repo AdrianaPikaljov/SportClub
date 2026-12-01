@@ -205,6 +205,7 @@ public partial class SessionDetailViewModel : BaseViewModel, IQueryAttributable
         {
             if (Session is not null && m.SessionId == Session.Id) Session.FreeSpots = m.Free;
             OnPropertyChanged(nameof(Progress));
+            OnPropertyChanged(nameof(WaitlistClosed));
         };
     }
 
@@ -216,6 +217,13 @@ public partial class SessionDetailViewModel : BaseViewModel, IQueryAttributable
     [ObservableProperty] private bool isBooked;
     [ObservableProperty] private string bookedLabel = "";
     [ObservableProperty] private bool hasNoPass;
+
+    /// <summary>Mitu minutit enne algust ootejärjekord suletakse (sama reegel mis API-s: BookingService.WaitlistClosesMinutesBefore).</summary>
+    private const int WaitlistClosesMinutesBefore = 60;
+
+    /// <summary>Treening on täis ja algab vähem kui tunni pärast – järjekorda enam ei saa.</summary>
+    public bool WaitlistClosed => _dto is not null && Session is { IsFull: true }
+                                  && _dto.Start - DateTime.Now < TimeSpan.FromMinutes(WaitlistClosesMinutesBefore);
 
     public string When => Session is null ? "" :
         $"{Session.Dto.Start:ddd, dd.MM · HH:mm}–{Session.Dto.Start.AddMinutes(Session.Dto.DurationMinutes):HH:mm}";
@@ -244,6 +252,7 @@ public partial class SessionDetailViewModel : BaseViewModel, IQueryAttributable
         var sameDay = await _api.GetSessionsAsync(_dto.Start.Date, _dto.Start.Date, null);
         _dto = sameDay.FirstOrDefault(s => s.Id == _dto.Id) ?? _dto;
         Session = new SessionItem(_dto);
+        OnPropertyChanged(nameof(WaitlistClosed));
 
         var pass = await _api.GetMyPassAsync();
         HasNoPass = pass is null;
@@ -269,7 +278,7 @@ public partial class SessionDetailViewModel : BaseViewModel, IQueryAttributable
         else
             await ToastAsync(Loc.T("detail.bookedTitle"), Loc.T("detail.bookedText", Session?.Name, When));
         await GoBackAsync();
-    });
+    }, alertOnError: true); // nt "pole kuukaarti", "ajaline kattuvus", "järjekord suletud" → hüpikteade
 
     [RelayCommand]
     private Task BuyPassAsync() => Shell.Current.GoToAsync("buypass");
@@ -279,9 +288,21 @@ public partial class SessionDetailViewModel : BaseViewModel, IQueryAttributable
 
     public override void OnPreferencesChanged() => Refresh();
 
-    /// <summary>Täis treeningul paneb sama registreerumine kliendi automaatselt ootejärjekorda.</summary>
+    /// <summary>
+    /// Täis treeningul paneb sama registreerumine kliendi automaatselt ootejärjekorda.
+    /// Kui treening algab vähem kui tunni pärast, näitame kohe teadet (API keelduks niikuinii 409-ga).
+    /// </summary>
     [RelayCommand]
-    private Task JoinWaitlistAsync() => BookAsync();
+    private async Task JoinWaitlistAsync()
+    {
+        OnPropertyChanged(nameof(WaitlistClosed));
+        if (WaitlistClosed)
+        {
+            await ToastAsync(Loc.T("detail.closedTitle"), Loc.T("detail.closedText"));
+            return;
+        }
+        await BookAsync();
+    }
 }
 
 public partial class BookingsViewModel : BaseViewModel

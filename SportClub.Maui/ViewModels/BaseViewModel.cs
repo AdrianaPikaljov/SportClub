@@ -23,8 +23,11 @@ public abstract partial class BaseViewModel : ObservableObject
     public bool IsNotBusy => !IsBusy;
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    /// <summary>Runs an API call with busy flag and friendly error message.</summary>
-    protected async Task RunAsync(Func<Task> action)
+    /// <summary>
+    /// Runs an API call with busy flag and friendly error message.
+    /// alertOnError = true: viga näidatakse hüpikteatena (alert), mitte lehe all oleva punase tekstina.
+    /// </summary>
+    protected async Task RunAsync(Func<Task> action, bool alertOnError = false)
     {
         if (IsBusy)
         {
@@ -37,12 +40,19 @@ public abstract partial class BaseViewModel : ObservableObject
         {
             await action();
         }
+        catch (ApiException ex) when (alertOnError)
+        {
+            await ToastAsync(ex.Title ?? Loc.T("error.title"), ex.Message);
+        }
         catch (ApiException ex)
         {
             ErrorMessage = ex.Message;
         }
         catch (Exception ex)
         {
+            // Täielik viga (koos stack trace'iga) konsooli ja crash.log-i, et oleks näha, kus see tekkis.
+            CrashLog.Write(ex, GetType().Name);
+            Console.WriteLine($"[SportClub] {GetType().Name}: {ex}");
             ErrorMessage = Loc.T("error.unexpected", ex.Message);
         }
         finally

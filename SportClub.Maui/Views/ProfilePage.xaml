@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:SportClub.Maui.Services"
+             xmlns:vm="clr-namespace:SportClub.Maui.ViewModels"
+             x:Class="SportClub.Maui.Views.ProfilePage"
+             x:DataType="vm:ProfileViewModel"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{DynamicResource Panel}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,40,24,40" Spacing="12">
+            <Button Text="{loc:T back}" Command="{Binding BackCommand}" HorizontalOptions="Start" BackgroundColor="#262A30"
+                    TextColor="{StaticResource OnPanel}" CornerRadius="12" HeightRequest="44" Padding="14,0" FontFamily="OpenSansSemibold" />
+
+            <Label Text="{loc:T profile.title}" FontFamily="OpenSansSemibold" FontSize="32" TextColor="{StaticResource OnPanel}" Margin="0,16,0,4" />
+
+            <!-- Nimi ja e-post -->
+            <Label Text="{loc:T profile.data}" FontFamily="OpenSansSemibold" FontSize="17" TextColor="{StaticResource OnPanel}" Margin="0,8,0,0" />
+
+            <Label Text="{loc:T profile.name}" FontSize="13" TextColor="#B7BCC4" />
+            <Border Style="{StaticResource DarkInput}">
+                <Entry Text="{Binding FullName}" TextColor="{StaticResource OnPanel}" />
+            </Border>
+
+            <Label Text="{loc:T profile.email}" FontSize="13" TextColor="#B7BCC4" />
+            <Border Style="{StaticResource DarkInput}">
+                <Entry Text="{Binding Email}" Keyboard="Email" TextColor="{StaticResource OnPanel}" />
+            </Border>
+
+            <Label Text="{loc:T profile.current}" FontSize="13" TextColor="#B7BCC4" />
+            <Border Style="{StaticResource DarkInput}">
+                <Entry Text="{Binding ProfilePassword}" IsPassword="True" TextColor="{StaticResource OnPanel}" ReturnCommand="{Binding SaveProfileCommand}" />
+            </Border>
+
+            <Button Text="{loc:T profile.save}" Command="{Binding SaveProfileCommand}" Style="{StaticResource AccentButton}" Margin="0,6,0,0" />
+
+            <!-- Parool -->
+            <Label Text="{loc:T profile.password}" FontFamily="OpenSansSemibold" FontSize="17" TextColor="{StaticResource OnPanel}" Margin="0,24,0,0" />
+
+            <Label Text="{loc:T profile.currentPw}" FontSize="13" TextColor="#B7BCC4" />
+            <Border Style="{StaticResource DarkInput}">
+                <Entry Text="{Binding CurrentPassword}" IsPassword="True" TextColor="{StaticResource OnPanel}" />
+            </Border>
+
+            <Label Text="{loc:T profile.newPw}" FontSize="13" TextColor="#B7BCC4" />
+            <Border Style="{StaticResource DarkInput}">
+                <Entry Text="{Binding NewPassword}" IsPassword="True" TextColor="{StaticResource OnPanel}" />
+            </Border>
+
+            <Label Text="{loc:T profile.confirmPw}" FontSize="13" TextColor="#B7BCC4" />
+            <Border Style="{StaticResource DarkInput}">
+                <Entry Text="{Binding ConfirmPassword}" IsPassword="True" TextColor="{StaticResource OnPanel}" ReturnCommand="{Binding ChangePasswordCommand}" />
+            </Border>
+
+            <Button Text="{loc:T profile.changePw}" Command="{Binding ChangePasswordCommand}" Style="{StaticResource AccentButton}"
+                    BackgroundColor="#262A30" TextColor="{StaticResource OnPanel}" Margin="0,6,0,0" />
+
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#FF9C70" FontSize="14" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Accent}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -19,6 +19,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("attendance", typeof(AttendancePage));
         Routing.RegisterRoute("register", typeof(RegisterPage));
         Routing.RegisterRoute("buypass", typeof(BuyPassPage));
+        Routing.RegisterRoute("profile", typeof(ProfilePage));
 
         // Token expired or logged out → back to login
         _auth.SignedOut += (_, _) => MainThread.BeginInvokeOnMainThread(async () =>

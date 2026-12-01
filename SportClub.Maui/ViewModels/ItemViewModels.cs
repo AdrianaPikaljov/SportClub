@@ -114,8 +114,8 @@ public class BookingItem
     public string When => Dto.Start.ToString("ddd, dd.MM · HH:mm");
     public string Name => Dto.Type;
     public string Subtitle => Dto.Trainer;
-    /// <summary>Tühistada saab kuni 2 tundi enne algust (API kontrollib sama reeglit).</summary>
-    public bool CanCancel => Dto.Start > DateTime.Now.AddHours(2);
+    /// <summary>Tühistada saab kuni 1 tund enne algust (API kontrollib sama reeglit).</summary>
+    public bool CanCancel => Dto.Start > DateTime.Now.AddHours(1);
     public string Tag => Dto.Attended switch
     {
         true => Loc.T("tag.present"),

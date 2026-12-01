@@ -289,6 +289,12 @@ public interface IAuthService
     Task<List<UserDto>> SearchUsersAsync(string? search, CancellationToken ct = default);
     /// <summary>Kustutab kasutaja koos tema broneeringute, kuukaartide ja teavitustega (ainult admin).</summary>
     Task DeleteUserAsync(int id, CurrentUser admin, CancellationToken ct = default);
+    /// <summary>Sisseloginud kasutaja andmed.</summary>
+    Task<UserDto> GetMeAsync(CurrentUser user, CancellationToken ct = default);
+    /// <summary>Muudab oma nime ja/või e-posti. Tagastab uue tokeni (selles on nimi ja e-post).</summary>
+    Task<LoginResponse> UpdateProfileAsync(CurrentUser user, UpdateProfileRequest request, CancellationToken ct = default);
+    /// <summary>Muudab oma parooli.</summary>
+    Task ChangePasswordAsync(CurrentUser user, ChangePasswordRequest request, CancellationToken ct = default);
 }
 
 public class AuthService : IAuthService
@@ -302,10 +308,13 @@ public class AuthService : IAuthService
     private readonly IBookingRepository _bookings;
     private readonly ISessionRepository _sessions;
     private readonly ISessionNotifier _notifier;
+    private readonly ITrainerRepository _trainers;
 
     public AuthService(IUserRepository users, IPasswordService passwords, ITokenService tokens, IUnitOfWork uow, IClock clock,
-        IEmailSender email, IBookingRepository bookings, ISessionRepository sessions, ISessionNotifier notifier)
+        IEmailSender email, IBookingRepository bookings, ISessionRepository sessions, ISessionNotifier notifier,
+        ITrainerRepository trainers)
     {
+        _trainers = trainers;
         _email = email;
         _bookings = bookings;
         _sessions = sessions;
@@ -379,4 +388,69 @@ public class AuthService : IAuthService
 
     public async Task<List<UserDto>> SearchUsersAsync(string? search, CancellationToken ct = default) =>
         (await _users.SearchAsync(search, ct)).Select(u => u.ToDto()).ToList();
+
+    public async Task<UserDto> GetMeAsync(CurrentUser user, CancellationToken ct = default) =>
+        (await _users.GetByIdAsync(user.Id, ct) ?? throw new NotFoundException("Kasutaja", user.Id)).ToDto();
+
+    /// <summary>
+    /// Nime ja e-posti muutmine. Reeglid: praegune parool peab olema õige; uus e-post ei tohi olla kellegi teise oma;
+    /// taustateenuse kontot muuta ei saa. Treeneril muutub nimi ka tunniplaanis.
+    /// Kiri saadetakse uuele aadressile; kui e-post muutus, saab teate ka vana aadress.
+    /// </summary>
+    public async Task<LoginResponse> UpdateProfileAsync(CurrentUser current, UpdateProfileRequest request, CancellationToken ct = default)
+    {
+        var user = await GetOwnAccountAsync(current, request.CurrentPassword, ct);
+
+        var name = request.Name.Trim();
+        var email = request.Email.Trim().ToLowerInvariant();
+        var oldName = user.FullName;
+        var oldEmail = user.Email;
+        if (name == oldName && email == oldEmail)
+            throw new BusinessRuleException("Midagi ei muutunud: nimi ja e-post on samad.", "Muudatusi pole");
+
+        if (email != oldEmail && await _users.GetByEmailAsync(email, ct) is not null)
+            throw new ConflictException("Selle e-postiga kasutaja on juba olemas.", "E-post on kasutusel");
+
+        user.FullName = name;
+        user.Email = email;
+        if (user.Role == Roles.Trainer && await _trainers.GetByUserIdAsync(user.Id, ct) is { } trainer)
+            trainer.FullName = name; // treeneri nimi tunniplaanis
+        await _uow.SaveChangesAsync(ct);
+
+        var (subject, html) = EmailTemplates.ProfileChanged(user, oldName, oldEmail);
+        await _email.SendAsync(user.Email, user.FullName, subject, html, ct);
+        if (email != oldEmail)
+        {
+            var (s2, h2) = EmailTemplates.EmailChangedNotice(user, oldEmail);
+            await _email.SendAsync(oldEmail, user.FullName, s2, h2, ct);
+        }
+
+        return new LoginResponse(_tokens.CreateToken(user), user.Role, user.FullName);
+    }
+
+    public async Task ChangePasswordAsync(CurrentUser current, ChangePasswordRequest request, CancellationToken ct = default)
+    {
+        var user = await GetOwnAccountAsync(current, request.CurrentPassword, ct);
+        if (_passwords.Verify(user, request.NewPassword))
+            throw new BusinessRuleException("Uus parool peab erinema praegusest.", "Sama parool");
+
+        user.PasswordHash = _passwords.Hash(user, request.NewPassword);
+        await _uow.SaveChangesAsync(ct);
+
+        var (subject, html) = EmailTemplates.PasswordChangedBySelf(user, _clock.Now);
+        await _email.SendAsync(user.Email, user.FullName, subject, html, ct);
+    }
+
+    /// <summary>
+    /// Oma konto + praeguse parooli kontroll. Vale parool annab 400 (mitte 401), muidu logiks rakendus kasutaja välja.
+    /// </summary>
+    private async Task<User> GetOwnAccountAsync(CurrentUser current, string currentPassword, CancellationToken ct)
+    {
+        var user = await _users.GetByIdAsync(current.Id, ct) ?? throw new NotFoundException("Kasutaja", current.Id);
+        if (user.Role == Roles.Service)
+            throw new ForbiddenException("Taustateenuse konto andmeid ei saa muuta.");
+        if (!_passwords.Verify(user, currentPassword))
+            throw new BusinessRuleException("Praegune parool on vale.", "Vale parool");
+        return user;
+    }
 }

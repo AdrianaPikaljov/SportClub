@@ -22,13 +22,13 @@ public interface IBookingService
 /// Broneerimise reeglid:
 /// - broneerimiseks on vaja kehtivat kuukaarti, millel on külastusi alles;
 /// - broneering võtab kuukaardilt 1 külastuse, tühistamine annab selle tagasi;
-/// - tühistada saab kuni 2 tundi enne algust (admin alati);
+/// - tühistada saab kuni 1 tund enne algust (admin alati);
 /// - täis treeningu korral läheb klient ootejärjekorda, külastust siis veel ei võeta;
 /// - kliendi treeningute algusaegade vahe peab olema vähemalt 3 tundi (sama aja peale ei saa registreeruda).
 /// </summary>
 public class BookingService : IBookingService
 {
-    public const int CancelHoursBefore = 2;
+    public const int CancelHoursBefore = 1;
     public const int WaitlistClosesMinutesBefore = 60;
     public const int AdminPageSize = 20;
     /// <summary>Mitu tundi peab olema kliendi kahe treeningu algusaegade vahel.</summary>
@@ -188,7 +188,7 @@ public class BookingService : IBookingService
         }
 
         if (!user.IsAdmin && session.StartsAt - now < TimeSpan.FromHours(CancelHoursBefore))
-            throw new BusinessRuleException($"Tühistada saab kuni {CancelHoursBefore} tundi enne treeningu algust. Külastus jääb kasutatuks.");
+            throw new BusinessRuleException($"Tühistada saab kuni {CancelHoursBefore} tund enne treeningu algust. Külastus jääb kasutatuks.");
 
         if (session.StartsAt > now && booking.MonthlyPass is { VisitsUsed: > 0 })
             booking.MonthlyPass.VisitsUsed--; // külastus läheb kuukaardile tagasi

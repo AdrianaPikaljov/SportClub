@@ -35,7 +35,7 @@ public class BookingsController : ControllerBase
     /// <summary>Tühista broneering või lahku järjekorrast</summary>
     /// <remarks>
     /// id võta "minu broneeringutest".
-    /// - **Booked**: tühistada saab kuni 2 tundi enne algust. Külastus läheb kuukaardile tagasi ja koht vabaneb –
+    /// - **Booked**: tühistada saab kuni 1 tund enne algust. Külastus läheb kuukaardile tagasi ja koht vabaneb –
     ///   Worker viib selle kohale järjekorras esimese.
     /// - **Waitlisted**: lahkud järjekorrast, ajapiirangut pole, teised liiguvad ette.
     ///

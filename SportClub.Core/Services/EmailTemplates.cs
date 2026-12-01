@@ -27,6 +27,34 @@ public static class EmailTemplates
             $"<p>Administraator muutis sinu konto (<b>{E(user.Email)}</b>) parooli. Uue parooli saad administraatorilt.</p>" +
             "<p>Kui sa seda ei oodanud, võta ühendust klubiga.</p>"));
 
+    /// <summary>Kasutaja muutis rakenduses oma nime või e-posti (saadetakse uuele aadressile).</summary>
+    public static (string Subject, string Html) ProfileChanged(User user, string oldName, string oldEmail)
+    {
+        var rows = new List<(string, string)>();
+        if (oldName != user.FullName) rows.Add(("Nimi", $"{oldName} → {user.FullName}"));
+        if (oldEmail != user.Email) rows.Add(("E-post", $"{oldEmail} → {user.Email}"));
+        return (
+            "Sinu SportClubi konto andmed muudeti",
+            Layout(user.FullName,
+                "<p>Sinu konto andmed muudeti rakenduses:</p>" + Table(rows.ToArray()) +
+                $"<p>Edaspidi logi sisse e-postiga <b>{E(user.Email)}</b>.</p>" +
+                "<p>Kui sina seda ei teinud, võta kohe ühendust klubiga.</p>"));
+    }
+
+    /// <summary>Teade VANALE e-posti aadressile, et konto e-post muudeti.</summary>
+    public static (string Subject, string Html) EmailChangedNotice(User user, string oldEmail) => (
+        "Sinu SportClubi konto e-post muudeti",
+        Layout(user.FullName,
+            $"<p>Sinu SportClubi konto e-post muudeti: <b>{E(oldEmail)}</b> → <b>{E(user.Email)}</b>.</p>" +
+            "<p>Sellele aadressile kirju enam ei saadeta. Kui sina seda ei teinud, võta kohe ühendust klubiga.</p>"));
+
+    /// <summary>Kasutaja muutis rakenduses ise oma parooli.</summary>
+    public static (string Subject, string Html) PasswordChangedBySelf(User user, DateTime when) => (
+        "Sinu SportClubi parool muudeti",
+        Layout(user.FullName,
+            $"<p>Sinu konto (<b>{E(user.Email)}</b>) parool muudeti rakenduses {when:dd.MM.yyyy HH:mm}.</p>" +
+            "<p>Kui sina seda ei teinud, võta kohe ühendust klubiga.</p>"));
+
     public static (string Subject, string Html) Receipt(User user, MonthlyPass pass) => (
         $"Kviitung: {pass.PlanName}",
         Layout(user.FullName,
@@ -44,7 +72,7 @@ public static class EmailTemplates
         $"Registreeritud: {Name(s)} {When(s)}",
         Layout(user.FullName,
             $"<p>Oled kirjas treeningule <b>{E(Name(s))}</b>.</p>" + Details(s) +
-            "<p>Kuukaardilt võeti 1 külastus. Tühistada saad kuni 2 tundi enne algust.</p>"));
+            "<p>Kuukaardilt võeti 1 külastus. Tühistada saad kuni 1 tund enne algust.</p>"));
 
     public static (string Subject, string Html) Waitlisted(User user, Session s, int position) => (
         $"Ootejärjekorras: {Name(s)} {When(s)}",

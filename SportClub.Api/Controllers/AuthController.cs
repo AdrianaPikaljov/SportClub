@@ -91,4 +91,47 @@ public class AuthController : ControllerBase
         await _auth.DeleteUserAsync(id, User.ToCurrentUser(), ct);
         return NoContent();
     }
+
+    // ---------- Oma profiil ----------
+
+    /// <summary>Minu andmed</summary>
+    /// <remarks>Sisseloginud kasutaja nimi, e-post ja roll.</remarks>
+    [HttpGet("api/auth/me")]
+    [Authorize(Roles = Roles.Client + "," + Roles.Trainer + "," + Roles.Admin)]
+    [Tags(ApiTags.Auth)]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<UserDto>> Me(CancellationToken ct) =>
+        Ok(await _auth.GetMeAsync(User.ToCurrentUser(), ct));
+
+    /// <summary>Muuda oma nime või e-posti</summary>
+    /// <remarks>
+    /// Kinnita praeguse parooliga. Vastuses on **uus token** (tokenis on nimi ja e-post) – kasuta edaspidi seda.
+    /// Kasutajale saadetakse kiri; kui e-post muutus, saab teate ka vana aadress.
+    /// </remarks>
+    /// <response code="200">Muudetud, vastuses uus token.</response>
+    /// <response code="400">Vigased andmed, vale praegune parool või midagi ei muutunud.</response>
+    /// <response code="409">Selle e-postiga kasutaja on juba olemas.</response>
+    [HttpPut("api/auth/me")]
+    [Authorize(Roles = Roles.Client + "," + Roles.Trainer + "," + Roles.Admin)]
+    [Tags(ApiTags.Auth)]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<LoginResponse>> UpdateMe(UpdateProfileRequest request, CancellationToken ct) =>
+        Ok(await _auth.UpdateProfileAsync(User.ToCurrentUser(), request, ct));
+
+    /// <summary>Muuda oma parooli</summary>
+    /// <remarks>Uus parool vähemalt 8 tähemärki ja erinev praegusest. Kasutajale saadetakse kiri.</remarks>
+    /// <response code="204">Parool muudetud.</response>
+    /// <response code="400">Vale praegune parool, liiga lühike või sama parool.</response>
+    [HttpPut("api/auth/me/password")]
+    [Authorize(Roles = Roles.Client + "," + Roles.Trainer + "," + Roles.Admin)]
+    [Tags(ApiTags.Auth)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct)
+    {
+        await _auth.ChangePasswordAsync(User.ToCurrentUser(), request, ct);
+        return NoContent();
+    }
 }

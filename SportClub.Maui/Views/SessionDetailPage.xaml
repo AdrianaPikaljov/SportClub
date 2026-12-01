@@ -79,6 +79,11 @@
                             <Label Text="{loc:T detail.howTitle}" FontFamily="OpenSansSemibold" FontSize="17" TextColor="{StaticResource OnPanel}" />
                             <Label Text="{loc:T detail.howText}"
                                    FontSize="14" TextColor="#C9CDD3" />
+                            <Label Text="{loc:T detail.waitlistRule}" FontSize="14" TextColor="#C9CDD3" />
+                            <Border IsVisible="{Binding WaitlistClosed}" BackgroundColor="#3A2418" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 10" Padding="12,10" Margin="0,4,0,0">
+                                <Label Text="{loc:T detail.closedText}" FontSize="14" FontFamily="OpenSansSemibold" TextColor="#F4A77A" />
+                            </Border>
                         </VerticalStackLayout>
                     </Border>
 

@@ -169,7 +169,7 @@ dotnet run --project SportClub.Maui -f net10.0-maccatalyst          # Mac
 - A booking needs an **active monthly pass** with visits left. One visit is used when booking and returned when cancelling.
 - A client can have only **one active pass** at a time; a new pass is valid from today.
 - A client's trainings must start **at least 3 hours apart**, so two trainings at the same time are not possible (`409`).
-- Cancelling is allowed until **2 hours** before the start (Admin: always).
+- Cancelling is allowed until **1 hour** before the start (Admin: always).
 - Full training → `409`, and the client is added to the **waitlist** (the response contains the `position`).
 - The worker promotes the first person in the queue every minute. People without a valid pass are removed from the queue.
   One hour before the start the whole queue is removed.

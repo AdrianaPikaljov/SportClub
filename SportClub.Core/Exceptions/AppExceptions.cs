@@ -28,9 +28,9 @@ public class SessionFullException : ConflictException
 {
     public SessionFullException(int sessionId, bool waitlistClosed = false)
         : base(waitlistClosed
-                ? $"Treening {sessionId} on täis ja algab vähem kui tunni pärast. Ootejärjekorda enam ei saa."
+                ? "Treening on täis ja algab vähem kui tunni pärast. Ootejärjekorda saab end panna kuni 1 tund enne treeningu algust."
                 : $"Treening {sessionId} on täis.",
-            "Treening on täis") { }
+            waitlistClosed ? "Ootejärjekord on suletud" : "Treening on täis") { }
 }
 
 /// <summary>400 – reegel ei luba (nt kuukaart puudub, treening on möödas).</summary>

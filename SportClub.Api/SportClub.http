@@ -255,3 +255,23 @@ Content-Type: application/json
 ### Klient ei saa → 403
 POST {{host}}/api/waitlist/promote
 Authorization: Bearer {{clientToken}}
+
+### ---------- Oma profiil (klient / treener) ----------
+
+### Minu andmed
+GET {{host}}/api/auth/me
+Authorization: Bearer {{clientToken}}
+
+### Muuda nime/e-posti (vastuses uus token, kasutajale läheb e-kiri)
+PUT {{host}}/api/auth/me
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "name": "Mari Tamm", "email": "klient@sportclub.ee", "currentPassword": "Klient123!" }
+
+### Vale praegune parool → 400
+PUT {{host}}/api/auth/me/password
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "currentPassword": "vale", "newPassword": "UusParool123" }

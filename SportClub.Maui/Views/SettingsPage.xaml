@@ -49,6 +49,7 @@
                     </VerticalStackLayout>
                 </Grid>
             </Border>
+            <Button Text="{loc:T profile.open}" Command="{Binding EditProfileCommand}" Style="{StaticResource OutlineButton}" />
             <Button Text="{loc:T logout}" Command="{Binding LogoutCommand}" Style="{StaticResource DangerButton}" />
         </VerticalStackLayout>
     </ScrollView>

@@ -65,8 +65,6 @@
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Accent}" />
             <Button Text="{loc:T login.register}" Command="{Binding GoToRegisterCommand}" BackgroundColor="Transparent"
                     TextColor="{StaticResource OnPanel}" FontFamily="OpenSansSemibold" FontSize="14" HeightRequest="44" />
-            <Label Text="Demo: klient@sportclub.ee / Klient123!  ·  treener@sportclub.ee / Treener123!"
-                   FontSize="12" TextColor="#8E949D" HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
     </Grid>
     </ScrollView>

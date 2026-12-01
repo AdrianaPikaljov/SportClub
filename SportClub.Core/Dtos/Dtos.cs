@@ -44,6 +44,36 @@ public class LoginRequest
 
 public record LoginResponse(string Token, string Role, string Name);
 
+// ---------- Oma profiil (klient ja treener) ----------
+
+/// <summary>Nime ja e-posti muutmine. Turvalisuse pärast tuleb kinnitada praeguse parooliga.</summary>
+public class UpdateProfileRequest
+{
+    /// <example>Mari Tamm</example>
+    [Required(ErrorMessage = "Nimi on kohustuslik."), StringLength(100, MinimumLength = 2, ErrorMessage = "Nimi peab olema 2–100 tähemärki.")]
+    public string Name { get; set; } = "";
+
+    /// <example>mari@mail.ee</example>
+    [Required(ErrorMessage = "E-post on kohustuslik."), EmailAddress(ErrorMessage = "Vigane e-posti aadress.")]
+    public string Email { get; set; } = "";
+
+    /// <example>Klient123!</example>
+    [Required(ErrorMessage = "Praegune parool on kohustuslik.")]
+    public string CurrentPassword { get; set; } = "";
+}
+
+/// <summary>Parooli muutmine.</summary>
+public class ChangePasswordRequest
+{
+    /// <example>Klient123!</example>
+    [Required(ErrorMessage = "Praegune parool on kohustuslik.")]
+    public string CurrentPassword { get; set; } = "";
+
+    /// <example>UusParool123</example>
+    [Required(ErrorMessage = "Uus parool on kohustuslik."), StringLength(100, MinimumLength = 8, ErrorMessage = "Uus parool peab olema vähemalt 8 tähemärki.")]
+    public string NewPassword { get; set; } = "";
+}
+
 public record UserDto(int Id, string Name, string Email, string Role);
 
 // ---------- Tunniplaan ----------
