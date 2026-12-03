@@ -96,6 +96,7 @@ public class BookingService : IBookingService
     /// <summary>Ühised kontrollid: treening on olemas ja pole alanud, klient pole veel registreerunud, kuukaart on olemas.</summary>
     private async Task<(Session Session, MonthlyPass Pass)> CheckCanJoinAsync(int sessionId, CurrentUser user, CancellationToken ct)
     {
+        EnsureValidId(sessionId, "Treeningu");
         var session = await _sessions.GetDetailedAsync(sessionId, ct) ?? throw new NotFoundException("Treening", sessionId);
         if (session.StartsAt <= _clock.Now)
             throw new BusinessRuleException("Treening on juba alanud või toimunud.");
@@ -108,9 +109,11 @@ public class BookingService : IBookingService
 
         await CheckTimeConflictAsync(session, user, ct);
 
-        var pass = await _passes.GetUsableAsync(user.Id, session.StartsAt, ct)
-                   ?? throw new BusinessRuleException("Sul ei ole kehtivat kuukaarti või külastused on otsas. Osta kuukaart: POST /api/passes.",
-                       "Kuukaart puudub");
+        var pass = await _passes.GetUsableAsync(user.Id, session.StartsAt, ct);
+        // Negatiivne kontroll: kuukaart, millel külastusi pole (vigased andmed), lükatakse samuti tagasi.
+        if (pass is null || pass.VisitsLeft <= 0)
+            throw new BusinessRuleException("Sul ei ole kehtivat kuukaarti või külastused on otsas. Osta kuukaart: POST /api/passes.",
+                "Kuukaart puudub");
         return (session, pass);
     }
 
@@ -172,6 +175,7 @@ public class BookingService : IBookingService
 
     public async Task CancelAsync(int bookingId, CurrentUser user, CancellationToken ct = default)
     {
+        EnsureValidId(bookingId, "Broneeringu");
         var booking = await _bookings.GetDetailedAsync(bookingId, ct) ?? throw new NotFoundException("Broneering", bookingId);
         if (booking.UserId != user.Id && !user.IsAdmin)
             throw new ForbiddenException("See on teise kliendi broneering.");
@@ -215,6 +219,7 @@ public class BookingService : IBookingService
 
     public async Task<AttendanceItemDto> SetAttendanceAsync(int bookingId, bool attended, CurrentUser user, CancellationToken ct = default)
     {
+        EnsureValidId(bookingId, "Broneeringu");
         var booking = await _bookings.GetDetailedAsync(bookingId, ct) ?? throw new NotFoundException("Broneering", bookingId);
         if (!user.IsAdmin)
         {
@@ -230,6 +235,12 @@ public class BookingService : IBookingService
         booking.Attended = attended;
         await _uow.SaveChangesAsync(ct);
         return booking.ToAttendanceDto();
+    }
+
+    /// <summary>Id peab olema positiivne arv. 0 või negatiivne id on vigane päring (400), mitte "ei leitud".</summary>
+    private static void EnsureValidId(int id, string what)
+    {
+        if (id <= 0) throw new BusinessRuleException($"{what} id peab olema positiivne täisarv (saadi {id}).", "Vigane id");
     }
 
     /// <summary>Mitmes on kirje ootejärjekorras (1 = esimene).</summary>

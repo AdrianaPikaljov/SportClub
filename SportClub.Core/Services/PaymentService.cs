@@ -18,7 +18,14 @@ public class SimulatedPaymentService : IPaymentService
 
     public PaymentResult Charge(CardDetails card, decimal amount)
     {
-        var number = new string(card.Number.Where(char.IsDigit).ToArray());
+        if (card is null) throw new BusinessRuleException("Kaardi andmed puuduvad.", "Vigane kaart");
+        if (string.IsNullOrWhiteSpace(card.Number) || string.IsNullOrWhiteSpace(card.Expiry) || string.IsNullOrWhiteSpace(card.Cvc))
+            throw new BusinessRuleException("Kaardi number, kehtivus ja CVC on kohustuslikud.", "Vigane kaart");
+
+        // Lubatud on ainult numbrid, tühikud ja sidekriipsud. Tähti ei visata vaikselt välja, vaid päring lükatakse tagasi.
+        if (!card.Number.All(c => char.IsAsciiDigit(c) || c is ' ' or '-'))
+            throw new BusinessRuleException("Kaardi number tohib sisaldada ainult numbreid.", "Vigane kaart");
+        var number = new string(card.Number.Where(char.IsAsciiDigit).ToArray());
 
         if (number.Length is < 12 or > 19 || !LuhnValid(number))
             throw new BusinessRuleException("Vigane kaardi number.", "Vigane kaart");
@@ -29,7 +36,7 @@ public class SimulatedPaymentService : IPaymentService
         if (year < now.Year || (year == now.Year && month < now.Month))
             throw new BusinessRuleException("Kaart on aegunud.", "Vigane kaart");
 
-        if (card.Cvc.Length is < 3 or > 4 || !card.Cvc.All(char.IsDigit))
+        if (card.Cvc.Length is < 3 or > 4 || !card.Cvc.All(char.IsAsciiDigit))
             throw new BusinessRuleException("CVC peab olema 3–4 numbrit.", "Vigane kaart");
 
         if (amount <= 0)
@@ -63,8 +70,10 @@ public class SimulatedPaymentService : IPaymentService
     private static bool TryParseExpiry(string text, out int year, out int month)
     {
         year = month = 0;
+        // Täpselt KK/AA: "12/2028", "1228" või "12-28" on vale kuju.
+        if (!System.Text.RegularExpressions.Regex.IsMatch(text, @"^\d{2}/\d{2}$")) return false;
         var parts = text.Split('/');
-        if (parts.Length != 2 || !int.TryParse(parts[0], out month) || !int.TryParse(parts[1], out var yy)) return false;
+        if (!int.TryParse(parts[0], out month) || !int.TryParse(parts[1], out var yy)) return false;
         if (month is < 1 or > 12) return false;
         year = 2000 + yy;
         return true;

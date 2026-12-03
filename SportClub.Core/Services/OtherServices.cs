@@ -75,7 +75,7 @@ public class WaitlistService : IWaitlistService
                 if (free <= 0) break;
 
                 var pass = await _passes.GetUsableAsync(entry.UserId, session.StartsAt, ct);
-                if (pass is null)
+                if (pass is null || pass.VisitsLeft <= 0)
                 {
                     _bookings.Remove(entry);
                     removed++;
@@ -158,6 +158,8 @@ public class MonthlyPassService : IMonthlyPassService
     /// <summary>Ostab kuukaardi. Kehtib tänasest. Korraga saab olla ainult üks aktiivne kuukaart.</summary>
     public async Task<MyPassDto> BuyAsync(int planId, CardDetails card, CurrentUser user, CancellationToken ct = default)
     {
+        if (planId <= 0) throw new BusinessRuleException($"Tariifi id peab olema positiivne täisarv (saadi {planId}).", "Vigane id");
+        if (card is null) throw new BusinessRuleException("Kaardi andmed puuduvad.", "Vigane kaart");
         var plan = await _plans.GetByIdAsync(planId, ct);
         if (plan is null || !plan.IsActive) throw new NotFoundException("Tariif", planId);
 
