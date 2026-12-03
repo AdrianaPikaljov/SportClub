@@ -142,3 +142,4 @@ public class MonthlyPassServiceTests
         await Assert.ThrowsAsync<NotFoundException>(() => CreateService().GetMyAsync(6));
     }
 }
+
