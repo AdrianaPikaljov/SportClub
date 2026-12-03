@@ -5,6 +5,7 @@
     <File Path="SportClub.Admin/index.html" />
     <File Path="SportClub.Admin/.env" />
   </Folder>
+  <Project Path="SportClub.Api.Tests/SportClub.Api.Tests.csproj" />
   <Project Path="SportClub.Api/SportClub.Api.csproj" />
   <Project Path="SportClub.Core/SportClub.Core.csproj" />
   <Project Path="SportClub.Infrastructure/SportClub.Infrastructure.csproj" />
