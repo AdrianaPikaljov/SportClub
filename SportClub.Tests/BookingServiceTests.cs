@@ -112,7 +112,7 @@ public class BookingServiceTests
     }
 
     [Fact]
-    public async Task Cancel_MoreThanTwoHoursBefore_GivesVisitBackAndDeletes()
+    public async Task Cancel_MoreThanOneHourBefore_GivesVisitBackAndDeletes()
     {
         var booking = new Booking { Id = 7, SessionId = 10, Session = _session, UserId = 5, Status = BookingStatus.Booked, MonthlyPass = _pass };
         _bookings.Setup(r => r.GetDetailedAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(booking);
@@ -126,9 +126,9 @@ public class BookingServiceTests
     }
 
     [Fact]
-    public async Task Cancel_LessThanTwoHoursBefore_ThrowsAndKeepsVisit()
+    public async Task Cancel_LessThanOneHourBefore_ThrowsAndKeepsVisit()
     {
-        _session.StartsAt = Now.AddMinutes(90);
+        _session.StartsAt = Now.AddMinutes(30);
         var booking = new Booking { Id = 7, SessionId = 10, Session = _session, UserId = 5, Status = BookingStatus.Booked, MonthlyPass = _pass };
         _bookings.Setup(r => r.GetDetailedAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(booking);
 
@@ -138,9 +138,9 @@ public class BookingServiceTests
     }
 
     [Fact]
-    public async Task Cancel_WaitlistedLessThanTwoHoursBefore_IsAllowed()
+    public async Task Cancel_WaitlistedLessThanOneHourBefore_IsAllowed()
     {
-        _session.StartsAt = Now.AddMinutes(90);
+        _session.StartsAt = Now.AddMinutes(30);
         var entry = new Booking { Id = 8, SessionId = 10, Session = _session, UserId = 5, Status = BookingStatus.Waitlisted };
         _bookings.Setup(r => r.GetDetailedAsync(8, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
 
@@ -183,5 +183,144 @@ public class BookingServiceTests
         var result = await CreateService().BookAsync(10, _client);
 
         Assert.Equal("Booked", result.Status);
+    }
+
+    // =====================================================================
+    // NEGATIIVSED VASTANDTESTID
+    // Iga ülaltoodud testi kohta üks test, mis saadab valed või vales formaadis andmed.
+    // Test läheb läbi siis, kui rakendus lükkab need tagasi (viskab äriloogika vea → API annab 4xx),
+    // mitte ei jookse kokku (NullReferenceException → 500) ega salvesta midagi.
+    // =====================================================================
+
+    /// <summary>Vastandtest: Book_WhenSpotIsFree_CreatesBookingAndUsesOneVisit. Vigane id (0, negatiivne) → 400.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    public async Task Book_WithInvalidSessionId_IsRejected(int badId)
+    {
+        await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().BookAsync(badId, _client));
+        _bookings.Verify(r => r.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()), Times.Never);
+        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal(2, _pass.VisitsUsed);
+    }
+
+    /// <summary>Vastandtest: Book_WhenSessionIsFull_AddsToWaitlistWithoutUsingVisit. Järjekorda, kui kohti on veel → 409.</summary>
+    [Fact]
+    public async Task JoinWaitlist_WhenSpotsAreFree_IsRejected()
+    {
+        SetBookedCount(1);
+
+        await Assert.ThrowsAsync<ConflictException>(() => CreateService().JoinWaitlistAsync(10, _client));
+        _bookings.Verify(r => r.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Book_WhenAlreadyBooked_ThrowsConflict. Juba järjekorras olija ei saa uuesti registreeruda.</summary>
+    [Fact]
+    public async Task Book_WhenAlreadyInWaitlist_IsRejected()
+    {
+        _bookings.Setup(r => r.GetForUserAsync(10, 5, It.IsAny<CancellationToken>()))
+                 .ReturnsAsync(new Booking { Id = 4, SessionId = 10, UserId = 5, Status = BookingStatus.Waitlisted });
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => CreateService().BookAsync(10, _client));
+        Assert.Contains("ootejärjekorras", ex.Message);
+        _bookings.Verify(r => r.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Vastandtest: Book_WithoutPass_ThrowsBusinessRule. Kuukaart on olemas, aga külastused on otsas (vigased andmed).
+    /// Enne parandust broneering õnnestus ja VisitsUsed läks üle VisitsTotal-i.
+    /// </summary>
+    [Fact]
+    public async Task Book_WithPassWithoutVisitsLeft_IsRejected()
+    {
+        SetBookedCount(0);
+        _pass.VisitsUsed = _pass.VisitsTotal;
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().BookAsync(10, _client));
+        Assert.Equal(_pass.VisitsTotal, _pass.VisitsUsed);
+        _bookings.Verify(r => r.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Book_PastSession_ThrowsBusinessRule. Olematu treening → 404.</summary>
+    [Fact]
+    public async Task Book_NonExistingSession_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() => CreateService().BookAsync(999, _client));
+        _bookings.Verify(r => r.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Cancel_MoreThanOneHourBefore_GivesVisitBackAndDeletes. Vigane või olematu broneeringu id.</summary>
+    [Theory]
+    [InlineData(0, typeof(BusinessRuleException))]
+    [InlineData(-7, typeof(BusinessRuleException))]
+    [InlineData(999, typeof(NotFoundException))]
+    public async Task Cancel_InvalidOrUnknownBookingId_IsRejected(int badId, Type expected)
+    {
+        var ex = await Record.ExceptionAsync(() => CreateService().CancelAsync(badId, _client));
+
+        Assert.IsType(expected, ex);
+        _bookings.Verify(r => r.Remove(It.IsAny<Booking>()), Times.Never);
+        Assert.Equal(2, _pass.VisitsUsed);
+    }
+
+    /// <summary>Vastandtest: Cancel_LessThanOneHourBefore_ThrowsAndKeepsVisit. Treening on juba alanud.</summary>
+    [Fact]
+    public async Task Cancel_AfterSessionStarted_IsRejected()
+    {
+        _session.StartsAt = Now.AddMinutes(-10);
+        var booking = new Booking { Id = 7, SessionId = 10, Session = _session, UserId = 5, Status = BookingStatus.Booked, MonthlyPass = _pass };
+        _bookings.Setup(r => r.GetDetailedAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(booking);
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().CancelAsync(7, _client));
+        Assert.Equal(2, _pass.VisitsUsed);
+        _bookings.Verify(r => r.Remove(It.IsAny<Booking>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Cancel_WaitlistedLessThanOneHourBefore_IsAllowed. Teise kliendi järjekorrakohta ei saa eemaldada.</summary>
+    [Fact]
+    public async Task Cancel_SomeoneElsesWaitlistEntry_IsRejected()
+    {
+        var entry = new Booking { Id = 8, SessionId = 10, Session = _session, UserId = 99, Status = BookingStatus.Waitlisted };
+        _bookings.Setup(r => r.GetDetailedAsync(8, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => CreateService().CancelAsync(8, _client));
+        _bookings.Verify(r => r.Remove(It.IsAny<Booking>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Cancel_SomeoneElsesBooking_ThrowsForbidden. Ka treener ei saa kliendi broneeringut tühistada.</summary>
+    [Fact]
+    public async Task Cancel_ClientsBookingByTrainer_IsRejected()
+    {
+        var booking = new Booking { Id = 9, SessionId = 10, Session = _session, UserId = 5, Status = BookingStatus.Booked };
+        _bookings.Setup(r => r.GetDetailedAsync(9, It.IsAny<CancellationToken>())).ReturnsAsync(booking);
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => CreateService().CancelAsync(9, new CurrentUser(2, Roles.Trainer)));
+        _bookings.Verify(r => r.Remove(It.IsAny<Booking>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Book_WhenOtherSessionWithin3Hours_ThrowsConflict. Täpselt samal ajal ja ootejärjekorras olev treening.</summary>
+    [Fact]
+    public async Task Book_WhenWaitlistedForSessionAtSameTime_IsRejected()
+    {
+        SetBookedCount(0);
+        var other = new Session { Id = 11, StartsAt = _session.StartsAt, TrainingType = new TrainingType { Name = "Jooga" } };
+        _bookings.Setup(r => r.GetAllForUserAsync(5, It.IsAny<CancellationToken>()))
+                 .ReturnsAsync(new List<Booking> { new() { Id = 1, SessionId = 11, Session = other, UserId = 5, Status = BookingStatus.Waitlisted } });
+
+        await Assert.ThrowsAsync<ConflictException>(() => CreateService().BookAsync(10, _client));
+        _bookings.Verify(r => r.AddAsync(It.IsAny<Booking>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Book_WhenOtherSessionIs3HoursApart_Succeeds. 2 h 59 min vahe ei ole lubatud.</summary>
+    [Fact]
+    public async Task Book_WhenOtherSessionIsJustUnder3HoursApart_IsRejected()
+    {
+        SetBookedCount(0);
+        var other = new Session { Id = 11, StartsAt = _session.StartsAt.AddHours(-3).AddMinutes(1), TrainingType = new TrainingType { Name = "Jooga" } };
+        _bookings.Setup(r => r.GetAllForUserAsync(5, It.IsAny<CancellationToken>()))
+                 .ReturnsAsync(new List<Booking> { new() { Id = 1, SessionId = 11, Session = other, UserId = 5, Status = BookingStatus.Booked } });
+
+        await Assert.ThrowsAsync<ConflictException>(() => CreateService().BookAsync(10, _client));
     }
 }
