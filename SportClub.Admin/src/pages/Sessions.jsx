@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, formatDateTime, today } from '../api.js'
 import { ErrorBox, Field, Modal, useList } from '../components/ui.jsx'
 import { usePrefs } from '../i18n.jsx'
+import { validateSession } from '../validation.js'
 
 const empty = { typeId: '', trainerId: '', date: '', time: '18:00', durationMinutes: 60, capacity: 12 }
 
@@ -120,15 +121,8 @@ function SessionForm({ initial, types, trainers, onClose, onSaved }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   function validate() {
-    const v = {}
-    if (!form.typeId) v.typeId = t('sessions.v.type')
-    if (!form.trainerId) v.trainerId = t('sessions.v.trainer')
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) v.date = t('sessions.v.date')
-    if (!/^\d{2}:\d{2}$/.test(form.time)) v.time = t('sessions.v.time')
-    else if (new Date(`${form.date}T${form.time}`) < new Date()) v.date = t('sessions.v.past')
-    if (!(form.durationMinutes >= 15 && form.durationMinutes <= 240)) v.durationMinutes = t('sessions.v.duration')
-    if (!(form.capacity >= 1 && form.capacity <= 200)) v.capacity = t('sessions.v.capacity')
-    setErrors(v)
+    const v = validateSession(form)
+    setErrors(Object.fromEntries(Object.entries(v).map(([k, key]) => [k, t(key)])))
     return !Object.keys(v).length
   }
 

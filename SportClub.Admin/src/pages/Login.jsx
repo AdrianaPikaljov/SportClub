@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api, setSession } from '../api.js'
 import { ErrorBox, Field } from '../components/ui.jsx'
 import { PrefsSwitch, usePrefs } from '../i18n.jsx'
+import { validateLogin } from '../validation.js'
 
 export default function Login({ onLogin }) {
   const { t } = usePrefs()
@@ -13,10 +14,8 @@ export default function Login({ onLogin }) {
 
   async function submit(e) {
     e.preventDefault()
-    const v = {}
-    if (!/^\S+@\S+\.\S+$/.test(email)) v.email = t('login.badEmail')
-    if (!password) v.password = t('login.noPassword')
-    setErrors(v)
+    const v = validateLogin({ email, password })
+    setErrors(Object.fromEntries(Object.entries(v).map(([k, key]) => [k, t(key)])))
     if (Object.keys(v).length) return
 
     setBusy(true)

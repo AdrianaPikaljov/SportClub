@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import { ErrorBox, Field, Modal, useList } from '../components/ui.jsx'
 import { usePrefs } from '../i18n.jsx'
+import { validateType } from '../validation.js'
 
 const empty = { name: '', description: '' }
 
@@ -75,12 +76,11 @@ function TypeForm({ initial, onClose, onSaved }) {
 
   async function submit(e) {
     e.preventDefault()
-    const v = {}
-    if (form.name.trim().length < 2 || form.name.length > 60) v.name = t('types.v.name')
-    setErrors(v)
+    const v = validateType(form)
+    setErrors(Object.fromEntries(Object.entries(v).map(([k, key]) => [k, t(key)])))
     if (Object.keys(v).length) return
 
-    const body = { name: form.name, description: form.description || null }
+    const body = { name: form.name.trim(), description: form.description || null }
     try {
       if (form.id) await api(`/api/types/${form.id}`, { method: 'PUT', body })
       else await api('/api/types', { method: 'POST', body })
@@ -97,7 +97,7 @@ function TypeForm({ initial, onClose, onSaved }) {
         <Field label={t('common.name')} error={errors.name}>
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus />
         </Field>
-        <Field label={t('common.description')}>
+        <Field label={t('common.description')} error={errors.description}>
           <textarea rows="3" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </Field>
         <div className="form-actions">

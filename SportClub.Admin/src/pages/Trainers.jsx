@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import { ErrorBox, Field, Modal, useList } from '../components/ui.jsx'
 import { usePrefs } from '../i18n.jsx'
+import { validateTrainer } from '../validation.js'
 
 const empty = { name: '', specialty: '', description: '', phone: '', email: '', password: '' }
 
@@ -86,14 +87,8 @@ function TrainerForm({ initial, onClose, onSaved }) {
 
   async function submit(e) {
     e.preventDefault()
-    const v = {}
-    if (form.name.trim().length < 2) v.name = t('trainers.v.name')
-    if (!form.specialty.trim()) v.specialty = t('trainers.v.specialty')
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) v.email = t('trainers.v.email')
-    if (form.phone && !/^\+?[0-9 -]{5,30}$/.test(form.phone)) v.phone = t('trainers.v.phone')
-    if (isNew && form.password.length < 8) v.password = t('trainers.v.password')
-    if (!isNew && form.password && form.password.length < 8) v.password = t('trainers.v.password')
-    setErrors(v)
+    const v = validateTrainer(form, isNew)
+    setErrors(Object.fromEntries(Object.entries(v).map(([k, key]) => [k, t(key)])))
     if (Object.keys(v).length) return
 
     const body = {
@@ -130,7 +125,7 @@ function TrainerForm({ initial, onClose, onSaved }) {
             <input value={form.phone} placeholder="+372 5555 1234" onChange={(e) => set('phone', e.target.value)} />
           </Field>
         </div>
-        <Field label={t('common.description')}>
+        <Field label={t('common.description')} error={errors.description}>
           <textarea rows="3" value={form.description} onChange={(e) => set('description', e.target.value)} />
         </Field>
         <Field label={isNew ? t('trainers.password') : t('trainers.newPassword')} error={errors.password}>

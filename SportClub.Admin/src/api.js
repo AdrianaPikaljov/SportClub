@@ -62,14 +62,24 @@ export async function api(path, { method = 'GET', body, query } = {}) {
   }
   if (res.status === 204) return null
   const text = await res.text()
-  const data = text ? JSON.parse(text) : null
+  let data = null
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      // Server saatis midagi muud kui JSON (nt HTML-i veaileht). Ei jookse kokku, vaid näitab arusaadavat viga.
+      const detail = currentLang() === 'en' ? `Invalid response from the API (${res.status}).` : `API vastus on vigane (${res.status}).`
+      throw new ApiError({ detail }, res.status)
+    }
+  }
   if (!res.ok) throw new ApiError(data, res.status)
   return data
 }
 
 // API annab ajad Eesti aja järgi tekstina: "2026-11-27 18:00", kuupäevad "2026-11-27".
 export function formatDateTime(text) {
-  if (!text) return ''
+  // Vale kujuga väärtust ei proovita teisendada ("Invalid Date undefined.undefined"), vaid näidatakse nii nagu on.
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(text)) return typeof text === 'string' ? text : ''
   const [date, time] = text.split(' ')
   const [y, m, d] = date.split('-')
   const weekday = new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString(currentLang() === 'en' ? 'en-GB' : 'et-EE', { weekday: 'short' })
@@ -77,7 +87,7 @@ export function formatDateTime(text) {
 }
 
 export function formatDate(text) {
-  if (!text) return ''
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return typeof text === 'string' ? text : ''
   const [y, m, d] = text.split('-')
   return `${d}.${m}.${y}`
 }

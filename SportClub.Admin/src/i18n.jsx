@@ -17,6 +17,7 @@ const texts = {
     // login
     'login.title': 'SportClub admin', 'login.text': 'Halda treenereid, treeningutüüpe, tunniplaani, tariife ja broneeringuid.',
     'login.email': 'E-post', 'login.password': 'Parool', 'login.submit': 'Logi sisse', 'login.busy': 'Sisenen…',
+    'common.tooLong': 'Liiga pikk tekst (kuni 1000 tähemärki).',
     'login.badEmail': 'Sisesta korrektne e-post.', 'login.noPassword': 'Parool on kohustuslik.',
     'login.notAdmin': 'Admin-liidesesse saab siseneda ainult administraator.',
     // tunniplaan
@@ -37,7 +38,7 @@ const texts = {
     'trainers.empty': 'Treenereid pole.', 'trainers.confirmDelete': 'Kustutada treener {name}? Kustutatakse ka tema konto ja toimunud treeningud.',
     'trainers.newTitle': 'Uus treener', 'trainers.editTitle': 'Muuda treenerit', 'trainers.loginEmail': 'E-post (sisselogimiseks)',
     'trainers.password': 'Parool', 'trainers.newPassword': 'Uus parool (jäta tühjaks, kui ei muuda)',
-    'trainers.v.name': 'Nimi peab olema vähemalt 2 tähemärki.', 'trainers.v.specialty': 'Eriala on kohustuslik.',
+    'trainers.v.name': 'Nimi peab olema 2–100 tähemärki.', 'trainers.v.specialty': 'Eriala on kohustuslik (kuni 60 tähemärki).',
     'trainers.v.email': 'Sisesta korrektne e-post.', 'trainers.v.phone': 'Vigane telefoninumber, nt +372 5555 1234.',
     'trainers.v.password': 'Parool peab olema vähemalt 8 tähemärki.',
     // tüübid
@@ -51,7 +52,7 @@ const texts = {
     'plans.confirmDelete': 'Eemaldada tariif {name} müügist? Juba ostetud kuukaardid jäävad alles.',
     'plans.editTitle': 'Muuda tariifi', 'plans.newTitle': 'Uus tariif', 'plans.daysField': 'Kehtib (päeva)', 'plans.priceField': 'Hind (€)',
     'plans.editHint': 'Muudatus ei mõjuta juba ostetud kuukaarte.',
-    'plans.v.name': 'Nimi peab olema vähemalt 2 tähemärki.', 'plans.v.visits': '1–100 külastust.', 'plans.v.days': '1–365 päeva.',
+    'plans.v.name': 'Nimi peab olema 2–60 tähemärki.', 'plans.v.visits': '1–100 külastust.', 'plans.v.days': '1–365 päeva.',
     'plans.v.price': 'Hind 0–1000 €.',
     // broneeringud
     'bookings.title': 'Broneeringud', 'bookings.promote': 'Vii järjekorrast kohtadele', 'bookings.all': 'Kõik',
@@ -88,6 +89,7 @@ const texts = {
     'err.connection': 'Cannot reach the API ({url}). Is SportClub.Api running?',
     'login.title': 'SportClub admin', 'login.text': 'Manage trainers, training types, the schedule, pass plans and bookings.',
     'login.email': 'E-mail', 'login.password': 'Password', 'login.submit': 'Log in', 'login.busy': 'Logging in…',
+    'common.tooLong': 'Text is too long (up to 1000 characters).',
     'login.badEmail': 'Enter a valid e-mail.', 'login.noPassword': 'Password is required.',
     'login.notAdmin': 'Only an administrator can log in to the admin UI.',
     'sessions.title': 'Schedule', 'sessions.add': '+ Add training', 'sessions.allTypes': 'All types',
@@ -106,7 +108,7 @@ const texts = {
     'trainers.empty': 'No trainers.', 'trainers.confirmDelete': 'Delete trainer {name}? Their account and past trainings are deleted too.',
     'trainers.newTitle': 'New trainer', 'trainers.editTitle': 'Edit trainer', 'trainers.loginEmail': 'E-mail (for login)',
     'trainers.password': 'Password', 'trainers.newPassword': 'New password (leave empty to keep)',
-    'trainers.v.name': 'Name must be at least 2 characters.', 'trainers.v.specialty': 'Specialty is required.',
+    'trainers.v.name': 'Name must be 2–100 characters.', 'trainers.v.specialty': 'Specialty is required (up to 60 characters).',
     'trainers.v.email': 'Enter a valid e-mail.', 'trainers.v.phone': 'Invalid phone number, e.g. +372 5555 1234.',
     'trainers.v.password': 'Password must be at least 8 characters.',
     'types.title': 'Training types', 'types.add': '+ Add type', 'types.empty': 'No types.',
@@ -118,7 +120,7 @@ const texts = {
     'plans.confirmDelete': 'Remove plan {name} from sale? Passes already bought are kept.',
     'plans.editTitle': 'Edit plan', 'plans.newTitle': 'New plan', 'plans.daysField': 'Valid (days)', 'plans.priceField': 'Price (€)',
     'plans.editHint': 'The change does not affect passes already bought.',
-    'plans.v.name': 'Name must be at least 2 characters.', 'plans.v.visits': '1–100 visits.', 'plans.v.days': '1–365 days.',
+    'plans.v.name': 'Name must be 2–60 characters.', 'plans.v.visits': '1–100 visits.', 'plans.v.days': '1–365 days.',
     'plans.v.price': 'Price 0–1000 €.',
     'bookings.title': 'Bookings', 'bookings.promote': 'Move waitlist to free spots', 'bookings.all': 'All',
     'bookings.booked': 'Booked', 'bookings.waitlisted': 'Waitlisted', 'bookings.newest': 'Newest first',

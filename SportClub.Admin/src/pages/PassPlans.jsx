@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import { ErrorBox, Field, Modal, useList } from '../components/ui.jsx'
 import { usePrefs } from '../i18n.jsx'
+import { validatePlan } from '../validation.js'
 
 const empty = { name: '', visits: 8, days: 30, price: 39 }
 const eur = (n) => Number(n).toLocaleString('et-EE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
@@ -82,15 +83,11 @@ function PlanForm({ initial, onClose, onSaved }) {
 
   async function submit(e) {
     e.preventDefault()
-    const v = {}
-    if (form.name.trim().length < 2) v.name = t('plans.v.name')
-    if (!(form.visits >= 1 && form.visits <= 100)) v.visits = t('plans.v.visits')
-    if (!(form.days >= 1 && form.days <= 365)) v.days = t('plans.v.days')
-    if (!(form.price >= 0 && form.price <= 1000)) v.price = t('plans.v.price')
-    setErrors(v)
+    const v = validatePlan(form)
+    setErrors(Object.fromEntries(Object.entries(v).map(([k, key]) => [k, t(key)])))
     if (Object.keys(v).length) return
 
-    const body = { name: form.name, visits: Number(form.visits), days: Number(form.days), price: Number(form.price) }
+    const body = { name: form.name.trim(), visits: Number(form.visits), days: Number(form.days), price: Number(form.price) }
     try {
       if (form.id) await api(`/api/pass-plans/${form.id}`, { method: 'PUT', body })
       else await api('/api/pass-plans', { method: 'POST', body })
