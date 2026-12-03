@@ -83,4 +83,62 @@ public class MonthlyPassServiceTests
     {
         await Assert.ThrowsAsync<NotFoundException>(() => CreateService().GetMyAsync(5));
     }
+
+    // =====================================================================
+    // NEGATIIVSED VASTANDTESTID (valed andmed peavad olema tagasi lükatud)
+    // =====================================================================
+
+    /// <summary>Vastandtest: Buy_WithoutActivePass_StartsTodayWithPlanVisits. Kaardi andmed puuduvad (null) → 400, mitte krahh.</summary>
+    [Fact]
+    public async Task Buy_WithMissingCard_IsRejected()
+    {
+        await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().BuyAsync(2, null!, _client));
+        _payments.Verify(p => p.Charge(It.IsAny<CardDetails>(), It.IsAny<decimal>()), Times.Never);
+        _passes.Verify(r => r.AddAsync(It.IsAny<MonthlyPass>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Buy_WhenPaymentDeclined_DoesNotCreatePass. Vigane kaart (makseteenus viskab 400) → kuukaarti ei looda.</summary>
+    [Fact]
+    public async Task Buy_WithInvalidCard_DoesNotCreatePass()
+    {
+        _payments.Setup(p => p.Charge(It.IsAny<CardDetails>(), It.IsAny<decimal>()))
+                 .Throws(new BusinessRuleException("Vigane kaardi number.", "Vigane kaart"));
+        var badCard = new CardDetails("1234 abcd", "X", "99/99", "1");
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().BuyAsync(2, badCard, _client));
+        _passes.Verify(r => r.AddAsync(It.IsAny<MonthlyPass>(), It.IsAny<CancellationToken>()), Times.Never);
+        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Buy_WhenActivePassExists_ThrowsConflict. Teist kuukaarti ei osteta ja raha ei võeta.</summary>
+    [Fact]
+    public async Task Buy_WhenActivePassExists_DoesNotCharge()
+    {
+        _passes.Setup(r => r.GetUsableAsync(5, Now, It.IsAny<CancellationToken>()))
+               .ReturnsAsync(new MonthlyPass { Id = 1, UserId = 5, VisitsTotal = 8, VisitsUsed = 0 });
+
+        await Assert.ThrowsAsync<ConflictException>(() => CreateService().BuyAsync(2, Card, _client));
+        _payments.Verify(p => p.Charge(It.IsAny<CardDetails>(), It.IsAny<decimal>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Buy_UnknownOrRemovedPlan_ThrowsNotFound. Vigase kujuga tariifi id (0, negatiivne) → 400.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-2)]
+    public async Task Buy_WithInvalidPlanId_IsRejected(int badId)
+    {
+        await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().BuyAsync(badId, Card, _client));
+        _plans.Verify(r => r.GetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _payments.Verify(p => p.Charge(It.IsAny<CardDetails>(), It.IsAny<decimal>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: GetMy_WithoutActivePass_ThrowsNotFound. Teise kasutaja kuukaarti ei anta välja.</summary>
+    [Fact]
+    public async Task GetMy_ForOtherUser_DoesNotReturnSomeoneElsesPass()
+    {
+        _passes.Setup(r => r.GetUsableAsync(5, Now, It.IsAny<CancellationToken>()))
+               .ReturnsAsync(new MonthlyPass { Id = 1, UserId = 5, PlanName = "8 külastust", VisitsTotal = 8 });
+
+        await Assert.ThrowsAsync<NotFoundException>(() => CreateService().GetMyAsync(6));
+    }
 }

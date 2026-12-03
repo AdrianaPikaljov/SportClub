@@ -103,4 +103,70 @@ public class WaitlistServiceTests
         Assert.Equal(0, result.Removed);
         _passes.Verify(r => r.GetUsableAsync(It.IsAny<int>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    // =====================================================================
+    // NEGATIIVSED VASTANDTESTID
+    // =====================================================================
+
+    /// <summary>
+    /// Vastandtest: Promote_WhenOneSpotIsFree_MovesOnlyTheFirstAndUsesVisit. Kuukaardil külastusi pole (vigased andmed).
+    /// Enne parandust viidi ootaja kohale ja VisitsUsed läks üle VisitsTotal-i.
+    /// </summary>
+    [Fact]
+    public async Task Promote_WhenPassHasNoVisitsLeft_DoesNotPromote()
+    {
+        SetBookedCount(2);
+        var usedUp = new MonthlyPass { Id = 3, UserId = 7, VisitsTotal = 8, VisitsUsed = 8 };
+        _passes.Setup(r => r.GetUsableAsync(7, _session.StartsAt, It.IsAny<CancellationToken>())).ReturnsAsync(usedUp);
+
+        var result = await CreateService().PromoteAsync();
+
+        Assert.DoesNotContain(result.Promoted, p => p.BookingId == 21);
+        Assert.Equal(BookingStatus.Waitlisted, _first.Status);
+        Assert.Equal(8, usedUp.VisitsUsed);
+        _bookings.Verify(r => r.Remove(_first), Times.Once);
+    }
+
+    /// <summary>Vastandtest: Promote_WhenFirstHasNoPass_RemovesHimAndTakesNext. Kellelgi pole kuukaarti → kedagi ei viida kohale.</summary>
+    [Fact]
+    public async Task Promote_WhenNobodyHasPass_PromotesNobody()
+    {
+        SetBookedCount(0);
+
+        var result = await CreateService().PromoteAsync();
+
+        Assert.Empty(result.Promoted);
+        Assert.Equal(2, result.Removed);
+        Assert.Equal(BookingStatus.Waitlisted, _first.Status);
+        Assert.Equal(BookingStatus.Waitlisted, _second.Status);
+    }
+
+    /// <summary>Vastandtest: Promote_WhenSessionStartsWithinHour_RemovesWholeQueue. Juba toimunud treeningule kedagi ei viida.</summary>
+    [Fact]
+    public async Task Promote_WhenSessionAlreadyStarted_PromotesNobody()
+    {
+        _session.StartsAt = Now.AddHours(-2);
+        SetBookedCount(0);
+
+        var result = await CreateService().PromoteAsync();
+
+        Assert.Empty(result.Promoted);
+        _passes.Verify(r => r.GetUsableAsync(It.IsAny<int>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Vastandtest: Promote_WhenSessionIsFull_DoesNothing. Vigane kohtade arv (0) või üle broneeritud treening.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(3, 5)]
+    public async Task Promote_WhenCapacityIsInvalidOrOverbooked_DoesNothing(int capacity, int booked)
+    {
+        _session.Capacity = capacity;
+        SetBookedCount(booked);
+
+        var result = await CreateService().PromoteAsync();
+
+        Assert.Empty(result.Promoted);
+        Assert.Equal(BookingStatus.Waitlisted, _first.Status);
+        _notifier.Verify(n => n.FreeSpotsChangedAsync(It.IsAny<int>(), It.Is<int>(f => f < 0), It.IsAny<CancellationToken>()), Times.Never);
+    }
 }
